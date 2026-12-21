@@ -65,6 +65,61 @@ def props(sheet, cols, rows, items, colors=32):
         if name:
             save(shrink(part, height / part.height, colors), name)
 
+DEBUG = False
+
+
+def keyed2(name, useflat=False):
+    """Như keyed nhưng xoá luôn bóng tím nối với nền hồng."""
+    a = keyed(name)
+    r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
+    bgm = a[..., 3] == 0
+    lum = (r + g + b) / 3.0
+    mean = ndimage.uniform_filter(lum, 5)
+    flat = np.sqrt(np.maximum(ndimage.uniform_filter(lum * lum, 5) - mean * mean, 0)) < 9
+    purple = (g < 0.7 * np.minimum(r, b)) & (abs(r - b) < 60) & (np.minimum(r, b) > 50) & (a[..., 3] > 0) & (flat | (not useflat) | ndimage.binary_dilation(bgm, iterations=2))
+    lab, n = ndimage.label(purple | bgm, structure=np.ones((3, 3)))
+    touch = np.unique(lab[bgm]) if bgm.any() else []
+    kill = np.isin(lab, touch) & purple
+    a[kill, 3] = 0
+    return a
+
+
+def blobs(name, rowsizes=(4, 4, 4), merge=7, useflat=False):
+    """Tách vật thể theo thứ tự đọc (hàng rồi cột), gộp mảnh gần nhau; không phụ thuộc lưới."""
+    a = keyed2(name, useflat)
+    solid = a[..., 3] > 127
+    lab, n = ndimage.label(ndimage.binary_dilation(solid, iterations=merge), structure=np.ones((3, 3)))
+    lab = np.where(solid, lab, 0)
+    sizes = np.bincount(lab.ravel(), minlength=n + 1)
+    objs = []
+    for i in range(1, n + 1):
+        if sizes[i] >= 150:
+            ys, xs = np.nonzero(lab == i)
+            if DEBUG:
+                print(name, i, int(ys.mean()), int(xs.mean()), sizes[i])
+            objs.append((ys.mean(), xs.mean(), i))
+    objs.sort()
+    ordered = []
+    k = 0
+    for per in rowsizes:
+        ordered += sorted(objs[k:k + per], key=lambda o: o[1])
+        k += per
+    out = []
+    for _, _, i in ordered:
+        part = a.copy()
+        part[lab != i, 3] = 0
+        im = Image.fromarray(part)
+        out.append(im.crop(im.getchannel("A").getbbox()))
+    return out
+
+
+def props2(sheet, items, colors=64, rowsizes=(4, 4, 4), merge=7, useflat=False):
+    parts = blobs(sheet, rowsizes, merge, useflat)
+    if len(parts) != len(items):
+        print("CANH BAO", sheet, "tim thay", len(parts), "vat, mong doi", len(items))
+    for part, (name, height) in zip(parts, items):
+        save(shrink(part, height / part.height, colors), name)
+
 
 def face(t, name):
     side = min(t.width, round(t.height * 0.55))
@@ -137,6 +192,37 @@ def main():
     props("vn4.jpg", 4, 3, [("kid1", 34), ("kid2", 34), ("kid3", 30), ("kid4", 34),
                             ("kid5", 36), ("kid6", 34), ("kid_dieu", 38), ("kid_bi", 26),
                             ("kid_nhay", 32), ("kid_sao", 28), ("kid_vit", 34), ("kid_chay", 32)], 64)
+
+    props2("vn5.jpg", [("nha_bac_trang", 130), ("nha_da_ong", 125), ("nha_reu", 120), ("cong_ngo_da_ong", 100),
+                       ("tuong_da_ong", 60), ("tuong_voi_reu", 70), ("cong_san_2tru", 90), ("dinh_lang", 170),
+                       ("da_co_thu", 230), ("gieng_da_ong", 48), ("gian_to_hong", 90), ("vai_tuong", 40)])
+    props2("vn6.jpg", [("cay_rom_tron", 90), ("xe_cai_tien", 80), ("nong_thoc", 36), ("bep_rom", 56),
+                       ("rao_dam_but", 40), ("xe_dap_dung", 56), ("ban_ghe_tre", 56), ("be_nuoc_mua", 48),
+                       ("cay_xoan", 160), ("choi_canh_lua", 130), ("xe_trau_lua", 90), ("bo_lua_xep", 56)])
+    props2("vn7.jpg", [("nha_rong_cao", 220), ("nha_dai_ede", 140), ("cay_neu", 190), ("kho_lua_cao", 100),
+                       ("che_ruou_can", 56), ("bo_cong_chieng", 70), ("ca_phe_chin", 56), ("nha_san_thai", 150),
+                       ("con_nuoc", 130), ("nha_trinh_am_duong", 120), ("cong_go_mai", 90), ("ngua_tho", 70)])
+    props2("vn8.jpg", [("nha_la_ba_gian", 130), ("nha_san_dat_mui", 150), ("san_nuoc_ben", 70), ("xuong_ba_la", 36),
+                       ("ghe_thuong_ho", 70), ("cay_beo", 130), ("dua_nuoc_cum", 56), ("dua_nghieng", 170),
+                       ("luc_binh", 36), ("gian_phoi_ca", 80), ("dam_duoc", 90), ("cau_khi_dai", 44)], 64, (3, 5, 4))
+    props2("vn9.jpg", [("chua_khmer", 170), ("thap_khmer", 110), ("hang_thot_not", 190), ("nui_da", 120),
+                       ("thot_not_hung_nuoc", 150), ("bep_nau_duong", 60), ("bo_vang", 46), ("biet_thu_phap", 150),
+                       ("biet_thu_nho", 100), ("cong_vom_gach", 110), ("gian_hoa_giay_tim", 100), ("thong_ba_la_cao", 220)], 64, (4, 4, 4), 5, True)
+    props2("vn10.jpg", [("nguoi_gia_gao", 56), ("nguoi_ganh_nuoc", 54), ("ba_tem_trau", 44), ("ong_uong_che", 64),
+                        ("nguoi_dan_non", 46), ("gian_phoi_non", 50), ("nguoi_xay_lua", 50), ("nguoi_tho_xe_dap", 60),
+                        ("tre_o_an_quan", 44), ("co_tuong", 54), ("nguoi_ganh_lua", 60), ("nguoi_ban_rau", 58)], 48)
+    props2("vn11.jpg", [("dang_danh_du", 120), ("trong_hoi", 70), ("gian_to_he", 80), ("co_ngu_sac", 100),
+                        ("cam_tu_cau", 44), ("mai_anh_dao", 130), ("cau_go_cong", 70), ("thuyen_thien_nga", 50),
+                        ("xe_ngua", 76), ("rao_go_trang", 50), ("ghe_da_den", 64), ("nha_kinh_dau", 80)])
+    ground3 = Image.open(SRC / "ground3.jpg").convert("RGB")
+    cw, ch = ground3.width / 4, ground3.height / 2
+    for n, name in enumerate(["nuoc_phu_sa", "da_ong_nen", "san_dat_nen", "bun_ruong", "co_kho", "ruong_can", "gach_xuong_ca", "dat_xam_reu"]):
+        x, y = (n % 4) * cw, (n // 4) * ch
+        side = min(cw, ch) * 0.82
+        ox, oy = x + (cw - side) / 2, y + (ch - side) / 2
+        patch = ground3.crop((round(ox), round(oy), round(ox + side), round(oy + side))).resize((96, 96), Image.BOX)
+        save(patch.quantize(14, dither=Image.Dither.NONE).convert("RGB"), name)
+
     items = ["rau", "cai", "bi", "ca", "cagiong", "beo", "thu", "xu", "can", "giapha", "anh", "alert"]
     for part, name in zip(grid("items.jpg", 4, 3), items):
         save(shrink(part, 20 / max(part.size), 24), f"item_{name}")

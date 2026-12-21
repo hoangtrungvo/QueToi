@@ -108,6 +108,8 @@ var journal: PanelContainer
 var journal_scroll: ScrollContainer
 var journal_list := VBoxContainer.new()
 var fade := ColorRect.new()
+## Tham số dòng lệnh (chụp ảnh): --zoom= --at=x,y --hour= --vw= --vh=
+var cli := {}
 
 
 func _ready() -> void:
@@ -115,6 +117,9 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv: PackedStringArray = a.trim_prefix("--").split("=")
 		args[kv[0]] = kv[1] if kv.size() > 1 else ""
+	cli = args
+	if args.has("vw"):
+		get_window().content_scale_size = Vector2i(int(args.vw), int(args.get("vh", int(args.vw) * 9 / 16)))
 	var view: String = args.get("view", "")
 	forced_weather = args.get("weather", "")
 	if view != "" or args.has("shot"):
@@ -455,13 +460,22 @@ func _setup_view(view: String) -> void:
 	# v_<làng>: nhìn toàn làng; w_<làng>: cận cảnh chỗ vào làng
 	if view.begins_with("v_") or view.begins_with("w_"):
 		_go(view.substr(2))
+		if cli.has("hour"):
+			hour = float(cli.hour)
+		if cli.has("at"):
+			var xy: PackedStringArray = str(cli.at).split(",")
+			player.position = Vector2(float(xy[0]), float(xy[1])) * World.T
 		if view.begins_with("v_"):
-			player.position = Vector2(world.W, world.H) * World.T * 0.5
-			camera.zoom = Vector2(0.55, 0.55)
+			if not cli.has("at"):
+				player.position = Vector2(world.W, world.H) * World.T * 0.5
+			camera.zoom = Vector2.ONE * float(cli.get("zoom", 0.55))
 			camera.limit_left = -999
 			camera.limit_top = -999
 			camera.limit_right = 99999
 			camera.limit_bottom = 99999
+		elif cli.has("zoom"):
+			camera.zoom = Vector2.ONE * float(cli.zoom)
+		camera.reset_smoothing()
 		return
 	var at := {"village": Vector2(33, 31), "field": Vector2(12, 24), "market": Vector2(41, 39), "ben": Vector2(61, 33),
 		"night": Vector2(60, 31), "bai": Vector2(78, 41), "talk": Vector2(17, 21), "journal": Vector2(17, 21),

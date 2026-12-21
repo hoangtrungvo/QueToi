@@ -566,7 +566,7 @@ func update_walkers(delta: float, player_pos: Vector2) -> void:
 				w.path.pop_front()
 		elif not near and w.radius > 0.0 and w.wait <= 0.0:
 			next = s.position.move_toward(w.target, w.speed * delta)
-			var ok: bool = POND.has_point(Vector2i(next / T)) if w.swim else walkable(next)
+			var ok: bool = _swim_ok(Vector2i(next / T)) if w.swim else walkable(next)
 			if next.distance_to(s.position) < 0.01 or not ok:
 				w.wait = rng.randf_range(1.0, 4.0)
 				w.target = w.home + Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * w.radius
@@ -587,6 +587,10 @@ func update_walkers(delta: float, player_pos: Vector2) -> void:
 			# chân kia: lật khung bước
 			s.flip_h = frame == 3
 		s.offset.y = rest - (2.0 if frame % 2 == 1 else 0.0)
+
+
+func _swim_ok(c: Vector2i) -> bool:
+	return POND.has_point(c)
 
 
 func lit(p: Vector2) -> bool:
