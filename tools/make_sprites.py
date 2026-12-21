@@ -131,6 +131,12 @@ def main():
     props("vn2.jpg", 4, 3, [("guong", 120), ("xuong", 40), ("cau_khi", 40), ("cot_co", 90),
                             ("gian", 80), ("met", 36), ("da_xep", 36), ("ghe_cho", 56),
                             ("ben_go", 40), ("cot_rong", 100), ("ban_tho", 90), ("bo_lua", 40)], 96)
+    props("vn3.jpg", 4, 3, [("be_trau_sao", 54), ("be_dat_trau", 50), ("bu_nhin", 56), ("co_trang", 40),
+                            ("phuong", 120), ("gao", 110), ("lau", 40), ("cuc_dai", 26),
+                            ("cosmos", 28), ("sen_hoa", 32), ("dieu", 40), ("be_cau", 36)], 64)
+    props("vn4.jpg", 4, 3, [("kid1", 34), ("kid2", 34), ("kid3", 30), ("kid4", 34),
+                            ("kid5", 36), ("kid6", 34), ("kid_dieu", 38), ("kid_bi", 26),
+                            ("kid_nhay", 32), ("kid_sao", 28), ("kid_vit", 34), ("kid_chay", 32)], 64)
     items = ["rau", "cai", "bi", "ca", "cagiong", "beo", "thu", "xu", "can", "giapha", "anh", "alert"]
     for part, name in zip(grid("items.jpg", 4, 3), items):
         save(shrink(part, 20 / max(part.size), 24), f"item_{name}")

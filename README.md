@@ -13,7 +13,7 @@ Xuất lại file .exe:
 ```
 
 ## Mười làng xa
-Ở cổng Trúc Vọng bấm E ("Đường đi xa") để chọn làng, đi mất vài giờ, lần đầu ghé được 10 đồng lộc đường. Mỗi làng là một bản đồ riêng: Ngọc Mía (cổng gạch, nhà ngói rêu), Ngõ Rơm, Đồng Vàng, Hội Gặt (Bắc Bộ), Thốt Nốt và Sông Nước (miền Tây), Hoàng Su (ruộng bậc thang), Mù Cang (nhà sàn, guồng nước), Hồ Thông và buôn Tây Nguyên (nhà rông). Trong làng: nói chuyện (có lời đồn liên quan Trúc Vọng), làm việc thuê theo mùa (gặt, câu, hái) mỗi việc một lần mỗi ngày, bán nông sản giá cao ở chợ riêng. Dữ liệu các làng nằm ở `scripts/villages.gd`.
+Ở cổng Trúc Vọng bấm E ("Đường đi xa") để chọn làng, đi mất vài giờ, lần đầu ghé được 10 đồng lộc đường. Mỗi làng là một bản đồ riêng: Ngọc Mía (cổng gạch, nhà ngói rêu), Ngõ Rơm, Đồng Vàng, Hội Gặt (Bắc Bộ), Thốt Nốt và Sông Nước (miền Tây), Hoàng Su (ruộng bậc thang), Mù Cang (nhà sàn, guồng nước), Hồ Thông và buôn Tây Nguyên (nhà rông). Trong làng: nói chuyện (có lời đồn liên quan Trúc Vọng), làm việc thuê theo mùa (gặt, câu, hái) mỗi việc một lần mỗi ngày, bán nông sản giá cao ở chợ riêng. Làng nào cũng có trẻ con chạy nhảy (thả diều, bắn bi, thổi sáo, lùa vịt), bé cưỡi trâu thổi sáo, bé dắt trâu, bé câu cá, cò trắng đậu ruộng (lại gần là bay), bướm, đàn chim bay ngang, lúa và hoa dại lay theo gió, cây phượng, cây gạo. Dữ liệu các làng nằm ở `scripts/villages.gd`.
 
 ## Thời tiết
 Chu kỳ tám ngày: nắng (bóng mây), gió (lá bay), mưa, nắng, sương mù, nắng, giông (sấm chớp), nắng.
