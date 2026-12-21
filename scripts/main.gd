@@ -1414,7 +1414,7 @@ func _refresh_plots() -> void:
 		elif p.till:
 			sprite.texture = Art.plot(p.crop, 0 if p.crop == "" else game.stage(i), p.watered)
 		else:
-			sprite.texture = Art.get_tex("soil_hard")
+			sprite.texture = Art.hard()
 	world.draw_ditches(game.ditches, game.wet)
 
 

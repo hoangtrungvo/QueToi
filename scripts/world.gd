@@ -195,6 +195,22 @@ func _paint_ground() -> ImageTexture:
 			i.blit_rect(patches[key], Rect2i(Vector2i(x % 3, y % 3) * P, Vector2i(P, P)), Vector2i(x, y) * P)
 			if kind == "water":
 				solid[Vector2i(x, y)] = true
+	# cỏ lấn vào mép sân gạch, bờ nước: mép sờn thay vì cắt thẳng
+	var turf: Image = patches["grass"]
+	for y in H:
+		for x in W:
+			var here := _kind(x, y)
+			if here != "brick":
+				continue
+			for side in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
+				if _kind(x + side.x, y + side.y) != "grass":
+					continue
+				for d in 7:
+					for t in P:
+						var px := Vector2i(t, d) if side.y < 0 else (Vector2i(t, P - 1 - d) if side.y > 0 else (Vector2i(d, t) if side.x < 0 else Vector2i(P - 1 - d, t)))
+						var h := ((x * P + px.x) * 83492791 ^ (y * P + px.y) * 19349663) & 0xff
+						if h < 255 * (1.0 - d / 7.0) * 0.8:
+							i.set_pixelv(Vector2i(x, y) * P + px, turf.get_pixelv(Vector2i((x * P + px.x) % 96, (y * P + px.y) % 96)))
 	# mép đường đất lấn vào cỏ thành viền lốm đốm, không cắt thẳng như dao
 	var dirt: Image = patches["path"]
 	for y in H:
