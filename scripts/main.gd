@@ -305,6 +305,7 @@ func _start_village() -> void:
 	sky = Weather.new()
 	sky.thunder.connect(func() -> void: sound.play("sam"))
 	add_child(sky)
+	add_child(preload("res://scripts/grade.gd").new())
 	bugs = [Fx.fireflies(world, Vector2(10, 16) * World.T, Vector2(60, 110)),
 		Fx.fireflies(world, Vector2(30, 20) * World.T, Vector2(90, 70)),
 		Fx.fireflies(world, Vector2(34, 46) * World.T, Vector2(260, 40))]
@@ -658,6 +659,7 @@ func _process(delta: float) -> void:
 	if not _busy():
 		hour += delta / HOUR_SECONDS
 		_move(delta)
+		_ambience(delta)
 		if room == null:
 			world.update_walkers(delta, player.position)
 			var night := Game.is_night(fmod(hour, 24.0))
@@ -1579,3 +1581,14 @@ func _refresh_journal() -> void:
 			# món thích chỉ lộ ra sau khi đã thân một chút
 			var likes: String = Game.ITEM_NAMES[Game.LIKES[who]] if int(game.hearts.get(who, 0)) >= 2 else "?"
 			_entry("face_" + who, "%s  ·  thân %d  ·  thích: %s" % [Story.NAMES[who], int(game.hearts.get(who, 0)), likes])
+
+
+## Tiếng nước gần suối ao, bước chân khi đi.
+func _ambience(delta: float) -> void:
+	var c := Vector2i(player.position / World.T)
+	var near := false
+	for dy in range(-4, 5, 2):
+		for dx in range(-4, 5, 2):
+			if world.is_water(c.x + dx, c.y + dy):
+				near = true
+	sound.tick(delta, near, walk > 0.0 and room == null, true)

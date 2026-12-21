@@ -11,6 +11,10 @@ var rain := AudioStreamPlayer.new()
 var wind := AudioStreamPlayer.new()
 var tune_day := AudioStreamPlayer.new()
 var tune_night := AudioStreamPlayer.new()
+var water := AudioStreamPlayer.new()
+var frogs := AudioStreamPlayer.new()
+var step_t := 0.0
+var flip := false
 var effects := {}
 var music_on := true
 var sound_on := true
@@ -63,6 +67,60 @@ func _ready() -> void:
 		var f: float = NOTES[[4, 3, 1, 2, 0, 1, 0][n]] * 0.5
 		_tone(dim, n * 2.8, 2.6, f, f * 0.985, 0.18)
 	_setup(tune_night, dim, true, -12.0)
+	# nước chảy róc rách: ồn dải giữa, nhấp nhô theo đúng một chu kỳ
+	var brook := _buffer(4.0)
+	_noise(brook, 0.0, 4.0, 0.22, 0.18, false)
+	for n in 40:
+		_tone(brook, rng.randf() * 3.8, 0.06, rng.randf_range(500.0, 900.0), rng.randf_range(1200.0, 1800.0), 0.05)
+	for i in brook.size():
+		brook[i] *= 0.7 + 0.3 * sin(TAU * i / brook.size() * 2.0)
+	_setup(water, brook, true, -9.0)
+	# ếch nhái, ễnh ương ban đêm
+	var ech := _buffer(6.0)
+	for n in 9:
+		var at2 := rng.randf() * 5.4
+		var f2 := rng.randf_range(180.0, 300.0)
+		for k in rng.randi_range(2, 5):
+			_tone(ech, at2 + k * 0.09, 0.06, f2, f2 * 0.8, 0.12)
+	for n in 5:
+		var at3 := rng.randf() * 5.5
+		for k in 3:
+			_tone(ech, at3 + k * 0.05, 0.03, 1800.0, 1500.0, 0.05)
+	_setup(frogs, ech, true, -10.0)
+	# tiếng gà gáy
+	var ga := _buffer(1.6)
+	_tone(ga, 0.0, 0.25, 500.0, 900.0, 0.3)
+	_tone(ga, 0.28, 0.2, 900.0, 650.0, 0.3)
+	_tone(ga, 0.5, 0.3, 650.0, 1000.0, 0.3)
+	_tone(ga, 0.85, 0.5, 1000.0, 450.0, 0.28)
+	_effect("ga", ga)
+	var bc := _buffer(0.12)
+	_noise(bc, 0.0, 0.08, 0.35, 0.25)
+	_effect("buoc", bc)
+	var bc2 := _buffer(0.12)
+	_noise(bc2, 0.0, 0.08, 0.30, 0.4)
+	_effect("buoc2", bc2)
+	# đàn bầu: nốt luyến lên xuống, ngân dài (ban ngày xen kẽ với tiếng đàn gảy)
+	var bau := _buffer(18.0)
+	var seq := [[0, 2, 3.0], [2, 3, 2.0], [3, 2, 2.5], [2, 1, 3.0], [1, 0, 3.5]]
+	var tt := 0.5
+	for sg in seq:
+		var f0: float = NOTES[sg[0]] * 0.5
+		var f1: float = NOTES[sg[1]] * 0.5
+		var len: float = sg[2]
+		var ph := 0.0
+		var first2 := int(tt * RATE)
+		for i in int(len * RATE):
+			if first2 + i >= bau.size():
+				break
+			var k2 := float(i) / (len * RATE)
+			var fr := lerpf(f0, f1, smoothstep(0.0, 0.5, k2)) * (1.0 + 0.012 * sin(TAU * 5.5 * k2 * len))
+			ph += TAU * fr / RATE
+			bau[first2 + i] += (sin(ph) + 0.35 * sin(ph * 2.0) + 0.15 * sin(ph * 3.0)) * 0.13 * minf(k2 * 12.0, 1.0) * (1.0 - k2 * k2)
+		tt += len
+	var tune_bau := AudioStreamPlayer.new()
+	_setup(tune_bau, bau, true, -13.0)
+	tune_day.set_meta("bau", tune_bau)
 
 	var b := _buffer(1.6)
 	for n in 3:
@@ -109,6 +167,8 @@ func set_state(is_night: bool, raining: bool, windy := false) -> void:
 	_toggle(night, sound_on and is_night)
 	_toggle(rain, sound_on and raining)
 	_toggle(tune_day, music_on and not is_night)
+	_toggle(tune_day.get_meta("bau"), music_on and not is_night and not raining)
+	_toggle(frogs, sound_on and is_night and not raining)
 	_toggle(tune_night, music_on and is_night)
 
 
@@ -180,3 +240,18 @@ func _setup(player: AudioStreamPlayer, samples: PackedFloat32Array, loop: bool, 
 	player.stream = wav
 	player.volume_db = volume
 	add_child(player)
+
+
+## Gọi mỗi khung hình: tiếng nước khi đứng gần nước, bước chân khi đi.
+func tick(delta: float, near_water: bool, moving: bool, on_dirt: bool) -> void:
+	var want := sound_on and near_water
+	_toggle(water, want)
+	if moving and sound_on:
+		step_t -= delta
+		if step_t <= 0.0:
+			step_t = 0.36
+			flip = not flip
+			effects["buoc" if flip else "buoc2"].volume_db = -14.0 if not on_dirt else -11.0
+			effects["buoc" if flip else "buoc2"].play()
+	else:
+		step_t = 0.0

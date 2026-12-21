@@ -28,8 +28,9 @@ const VARIANTS := {
 	"dat_nau": ["path", Color("6b4a2c"), 0.28], "gach_cu": ["brick", Color("a89078"), 0.5], "san_gach": ["brick", Color("b8a089"), 0.42], "gach_xuong": ["gach_xuong_ca", Color("b49a84"), 0.4],
 	"dat_xam": ["path", Color("847a6c"), 0.5], "co_dam": ["grass", Color("38622c"), 0.38], "dat_do_dam": ["dat_do", Color("5a2410"), 0.3], "dat_mat": ["path", Color("8a5a38"), 0.3],
 	"da_xam": ["da_phien", Color("7a7a78"), 0.3], "ho_xanh": ["ho", Color("2a7a6a"), 0.25], "co_nui": ["grass", Color("46702e"), 0.3],
-	"san_dat": ["path", Color("9a7a52"), 0.25], "dat_ruong": ["soil_dry", Color("5a3a22"), 0.2], "rom_rac": ["duong_rom", Color("a88848"), 0.25], "phu_sa_dam": ["nuoc_phu_sa", Color("7a5a3a"), 0.38], "dat_do_nhat": ["dat_do", Color("b88a60"), 0.4]}
+	"san_dat": ["path", Color("9a7a52"), 0.25], "dat_ruong": ["soil_dry", Color("5a3a22"), 0.2], "rom_rac": ["duong_rom", Color("a88848"), 0.25], "phu_sa_dam": ["nuoc_phu_sa", Color("56623e"), 0.55], "dat_do_nhat": ["dat_do", Color("b88a60"), 0.4]}
 
+const ROOF_TINT := [Color(1, 1, 1), Color(1, 0.94, 0.88), Color(0.94, 0.97, 1.0), Color(1, 1, 0.92), Color(0.93, 0.96, 0.9), Color(1, 0.9, 0.9)]
 var vid := ""
 var issues: Array = []
 var houses: Array = []
@@ -544,6 +545,10 @@ func _fence_piece(wall: String, x: int, y: int, n: int, vertical: bool, mod: Col
 
 
 ## Nhà có sân, rào, vườn: ["house", sprite, x, y, {front, m, yd, gate, walls, wall, yard, extras, nx, mod, flip, k}]
+func carve_ok_cell(_c: Vector2i) -> bool:
+	return false
+
+
 func _house(name: String, x: float, y: float, o: Dictionary) -> bool:
 	var k: int = o.get("k", 1)
 	var f := _foot(name, k)
@@ -552,13 +557,8 @@ func _house(name: String, x: float, y: float, o: Dictionary) -> bool:
 	var mb: int = o.get("mb", 2)
 	var yd: int = o.get("yd", 3)
 	var comp := Rect2i(r.position.x - m, r.position.y - mb, f.x + 2 * m, f.y + mb + yd)
-	if o.get("carve", def.get("carve", false)):
-		for a in range(comp.position.x - 1, comp.end.x + 1):
-			for b in range(comp.position.y - 1, comp.end.y + 1):
-				var cc := Vector2i(a, b)
-				if not _paths.has(cc) and not _water.has(cc):
-					_setc(cc, def.get("pad_tile", "grass"))
-	if not _free(r, false):
+	var carve: bool = o.get("carve", def.get("carve", false))
+	if not _free(r, carve):
 		stats["foot"] = stats.get("foot", 0) + 1
 		return false
 	# lòng sân (trừ viền rào) phải trống hẳn
@@ -567,9 +567,31 @@ func _house(name: String, x: float, y: float, o: Dictionary) -> bool:
 			var c := Vector2i(a, b)
 			if r.has_point(c):
 				continue
-			if solid.has(c) or _paths.has(c) or _water.has(c) or _bridge.has(c) or _plot.has(c) or a < 2 or b < 2 or a >= W - 2 or b >= H - 2:
+			if solid.has(c) or _paths.has(c) or _water.has(c) or _bridge.has(c) or (_plot.has(c) and not carve) or a < 2 or b < 2 or a >= W - 2 or b >= H - 2:
 				stats["in:" + str(c)] = 1
 				return false
+	var gt: String = o.get("gate", "s")
+	var gx := int(round(x))
+	var gcells: Array = []
+	match gt:
+		"b":
+			gcells = [Vector2i(gx - 1, comp.end.y - 1), Vector2i(gx, comp.end.y - 1), Vector2i(gx - 1, comp.end.y), Vector2i(gx, comp.end.y)]
+		"t":
+			gcells = [Vector2i(gx - 1, comp.position.y), Vector2i(gx, comp.position.y), Vector2i(gx - 1, comp.position.y - 1), Vector2i(gx, comp.position.y - 1)]
+		"l":
+			gcells = [Vector2i(comp.position.x, comp.end.y - 3), Vector2i(comp.position.x, comp.end.y - 2), Vector2i(comp.position.x - 1, comp.end.y - 3), Vector2i(comp.position.x - 1, comp.end.y - 2)]
+		"r":
+			gcells = [Vector2i(comp.end.x - 1, comp.end.y - 3), Vector2i(comp.end.x - 1, comp.end.y - 2), Vector2i(comp.end.x, comp.end.y - 3), Vector2i(comp.end.x, comp.end.y - 2)]
+	for gc in gcells:
+		if solid.has(gc) and not carve_ok_cell(gc):
+			stats["gate"] = stats.get("gate", 0) + 1
+			return false
+	if carve:
+		for a in range(comp.position.x - 1, comp.end.x + 1):
+			for b in range(comp.position.y - 1, comp.end.y + 1):
+				var cc := Vector2i(a, b)
+				if not _paths.has(cc) and not _water.has(cc):
+					_setc(cc, def.get("pad_tile", "grass"))
 	_deploy(name, x, y, f.x, f.y, o)
 	var door := Vector2i(int(round(x)), r.end.y)
 	for dd in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1)]:
@@ -590,6 +612,17 @@ func _house(name: String, x: float, y: float, o: Dictionary) -> bool:
 					_setc(c, yard)
 	var wall: String = o.get("wall", def.get("wall_sprite", "rao"))
 	var gate: String = o.get("gate", "s")
+	match gate:
+		"b":
+			keep.append(Vector2(door.x, comp.end.y - 1) + Vector2(0.5, 0.5))
+		"t":
+			keep.append(Vector2(door.x, comp.position.y) + Vector2(0.5, 0.5))
+		"l":
+			keep.append(Vector2(comp.position.x, comp.end.y - 3) + Vector2(0.5, 0.5))
+			keep.append(Vector2(comp.position.x - 1, comp.end.y - 3) + Vector2(0.5, 0.5))
+		"r":
+			keep.append(Vector2(comp.end.x - 1, comp.end.y - 3) + Vector2(0.5, 0.5))
+			keep.append(Vector2(comp.end.x, comp.end.y - 3) + Vector2(0.5, 0.5))
 	var walls: String = o.get("walls", "lrb")
 	if wall != "":
 		var mod: Color = o.get("wall_mod", def.get("wall_mod", Color.WHITE))
@@ -708,7 +741,90 @@ func _street(op: Array) -> void:
 				else:
 					px = float(_edge(qc, Vector2i(-1, 0)).x + 1 - m) - f.x / 2.0
 					ho["gate"] = "r"
-			_house(name, px, py, ho)
+			if not ho.has("mod"):
+				ho["mod"] = ROOF_TINT[rng.randi() % ROOF_TINT.size()]
+			for off in [0.0, 2.0, -2.0, 3.5, -3.5, 1.0, -1.0]:
+				var ok: bool
+				if horizontal:
+					ok = _house(name, px + off, py, ho)
+				else:
+					ok = _house(name, px, py + off, ho)
+				if ok:
+					break
+
+
+## Xóm rải: ["hamlet", [x,y,w,h], [tên nhà], số nhà, {tuỳ chọn nhà}] — mỗi nhà tự nối lối ra đường gần nhất.
+func _lane_ok(cells: Array) -> bool:
+	var hit := false
+	for c in cells:
+		var cc: Vector2i = c
+		if cc.x < 2 or cc.y < 2 or cc.x >= W - 2 or cc.y >= H - 2:
+			return false
+		if _paths.has(cc):
+			hit = true
+			continue
+		if solid.has(cc) or _water.has(cc) or _bridge.has(cc):
+			return false
+	return hit
+
+
+func _lane_cells(c0: Vector2i, dir: Vector2i, perp: Vector2i, width: int) -> Array:
+	var out: Array = []
+	var p := c0
+	for i in 18:
+		for w in width:
+			out.append(p + perp * w)
+		if _paths.has(p):
+			return out
+		p += dir
+	return []
+
+
+func _op_hamlet(op: Array) -> void:
+	var rc: Array = op[1]
+	var names: Array = op[2]
+	var n: int = op[3]
+	var o: Dictionary = op[4] if op.size() > 4 else {}
+	var done := 0
+	for attempt in n * 25:
+		if done >= n:
+			break
+		var name: String = names[rng.randi() % names.size()]
+		var f := _foot(name, o.get("k", 1))
+		var x := rng.randf_range(rc[0], rc[0] + rc[2])
+		var y := rng.randf_range(rc[1], rc[1] + rc[3])
+		var r := _rect_of(x, y, f.x, f.y)
+		var mb: int = o.get("mb", 2)
+		var yd: int = o.get("yd", 3)
+		var comp := Rect2i(r.position.x - 1, r.position.y - mb, f.x + 2, f.y + mb + yd)
+		var dx := int(round(x))
+		var best: Array = []
+		var bg := ""
+		var cand := {
+			"b": _lane_cells(Vector2i(dx - 1, comp.end.y - 1), Vector2i(0, 1), Vector2i(1, 0), 2),
+			"l": _lane_cells(Vector2i(comp.position.x, comp.end.y - 3), Vector2i(-1, 0), Vector2i(0, 1), 2),
+			"r": _lane_cells(Vector2i(comp.end.x - 1, comp.end.y - 3), Vector2i(1, 0), Vector2i(0, 1), 2)}
+		for g in cand:
+			var cells: Array = cand[g]
+			if cells.is_empty() or not _lane_ok(cells):
+				continue
+			if best.is_empty() or cells.size() < best.size():
+				best = cells
+				bg = g
+		if best.is_empty():
+			continue
+		var ho := o.duplicate()
+		ho["gate"] = bg
+		ho["flip"] = rng.randf() < 0.5
+		if not ho.has("mod"):
+			ho["mod"] = ROOF_TINT[rng.randi() % ROOF_TINT.size()]
+		if _house(name, x, y, ho):
+			for c in best:
+				var cc: Vector2i = c
+				if not solid.has(cc) and not _water.has(cc):
+					_setc(cc, def.path_tile)
+					_paths[cc] = true
+			done += 1
 
 
 func _op_hedge(op: Array) -> void:
@@ -982,7 +1098,14 @@ func _build() -> void:
 	var q := _prop(m.prop, m.at.x, m.at.y, 5, 2)
 	if m.has("mod"):
 		q.modulate = m.mod
+	var ordered: Array = []
 	for op in def.layout:
+		if op[0] == "gate":
+			ordered.append(op)
+	for op in def.layout:
+		if op[0] != "gate":
+			ordered.append(op)
+	for op in ordered:
 		match op[0]:
 			"prop":
 				_op_prop(op)
@@ -990,6 +1113,8 @@ func _build() -> void:
 				_op_house_op(op)
 			"street":
 				_street(op)
+			"hamlet":
+				_op_hamlet(op)
 			"hedge":
 				_op_hedge(op)
 			"row":

@@ -20,15 +20,41 @@ void vertex() {
 ## Nước chảy: gợn lượn và ánh lấp lánh, chỉ trên ô được đánh dấu trong mask.
 const WATER := "shader_type canvas_item;
 uniform sampler2D mask : filter_nearest;
+float edge(vec2 t, vec2 f, vec2 d, float wob) {
+	if (texture(mask, (t + d) / vec2(textureSize(mask, 0))).r > 0.5) { return 0.0; }
+	float dist = dot(f - 0.5, d) * -1.0 + 0.5;
+	return smoothstep(0.30 + wob, 0.0, 0.5 - dot(f - 0.5, d));
+}
 void fragment() {
 	if (texture(mask, UV).r > 0.5) {
 		vec2 p = UV / TEXTURE_PIXEL_SIZE;
+		vec2 sz = vec2(textureSize(mask, 0));
 		vec2 q = UV + vec2(sin(p.y * 0.12 + TIME * 1.8) * 4.0, sin(p.x * 0.09 + TIME * 1.3) * 2.0) * TEXTURE_PIXEL_SIZE;
 		if (texture(mask, q).r > 0.5) {
 			COLOR = texture(TEXTURE, q);
 		}
+		vec2 t = floor(UV * sz);
+		vec2 f = fract(UV * sz);
+		// sâu dần vào giữa: tối và lạnh hơn
+		float deep = 0.0;
+		for (int i = 0; i < 8; i++) {
+			float a = float(i) * 0.785398;
+			vec2 o = vec2(cos(a), sin(a)) * 2.0;
+			deep += texture(mask, (t + 0.5 + o) / sz).r;
+		}
+		deep /= 8.0;
+		COLOR.rgb = mix(COLOR.rgb, COLOR.rgb * vec3(0.62, 0.78, 0.92), deep * 0.55);
+		// vệt sóng dài trôi chậm
+		float band = sin(p.x * 0.045 + sin(p.y * 0.07 + TIME * 0.5) * 2.0 + TIME * 0.9) * sin(p.y * 0.11 - TIME * 0.6);
+		COLOR.rgb += step(0.82, band) * vec3(0.10, 0.14, 0.16);
+		// bọt trắng nhỏ ven bờ, lượn theo sóng
+		float wob = 0.06 * sin(p.x * 0.3 + p.y * 0.2 + TIME * 2.0);
+		float foam = edge(t, f, vec2(1.0, 0.0), wob) + edge(t, f, vec2(-1.0, 0.0), wob) + edge(t, f, vec2(0.0, 1.0), wob) + edge(t, f, vec2(0.0, -1.0), wob);
+		float dots = step(0.35, sin(p.x * 0.9 + TIME) * sin(p.y * 0.8 - TIME * 1.3) * 0.5 + 0.5);
+		COLOR.rgb = mix(COLOR.rgb, vec3(0.88, 0.95, 0.95), clamp(foam, 0.0, 1.0) * (0.35 + 0.35 * dots));
+		// lấp lánh nắng
 		float glint = step(0.985, sin(p.x * 0.11 + TIME) * sin(p.y * 0.23 - TIME * 0.7));
-		COLOR.rgb += glint * 0.25;
+		COLOR.rgb += glint * 0.30;
 	}
 }"
 ## Lịch sinh hoạt: chỗ đứng sáng, trưa, chiều (tính theo ô).

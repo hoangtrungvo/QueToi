@@ -14,10 +14,15 @@ Kích thước ≥100x76, không còn `world.issues` (vật đè đường/nư�
 ## Sprite chưa dùng / nên dùng thêm
 Xem `docs/SPRITES_MOI.md`. Chưa đặt: các sprite hoạt động người (giã gạo, phơi nón, đan lát) mới chỉ dùng một phần; đồ lễ hội; hồ sen riêng cho Ngọc Mía; voi, sân phơi cà phê (chưa có sprite).
 
+## Lệnh mới: hamlet
+`["hamlet", [x,y,w,h], [tên nhà], số nhà, {tuỳ chọn nhà}]` rải nhà trong hình chữ nhật; mỗi nhà tự chọn cổng (nam/tây/đông) và tự mở lối ngắn nhất ra đường gần nhất (tối đa 18 ô). `street` giờ thử lại lệch dọc đường nếu nhà đặt không được, mỗi nhà có màu tint mái ngẫu nhiên. Lệnh `gate` luôn chạy trước. Cổng rào được giữ trống (keep) và nhà bị loại nếu cổng/lối ra chạm vật chắn.
+
+## Số nhà hiện tại
+Ngọc Mía 38, Ngõ Rơm 53, Đồng Vàng 43, Hội Gặt 28, Thốt Nốt 44, Hoàng Su 38, Mù Cang 40, Hồ Thông 36, Sông Nước 59, Tây Nguyên 52. Thời gian dựng (đo trong test) khoảng 0,9–1,8 giây mỗi làng.
+
 ## Còn tồn tại
-- Sông Nam Bộ dùng tile phù sa nhuộm nâu, nhìn gần giống đường đất; nên có tile nước đục riêng.
-- Tây Nguyên: sân nhà rông là mảng đất đỏ viền răng cưa; ít nhà (20) so với làng Bắc Bộ.
-- Đồng Vàng và Thốt Nốt chủ yếu là ruộng, chỉ 8 nhà; có thể thêm xóm.
-- Núi xa vẽ bằng noise, vẫn hơi nhẹ/nhoè.
+- Sông Nước: nước phù sa đã đọc ra là nước (sóng, ghe, lục bình) nhưng ở toàn cảnh vẫn nâu như đất; đêm tối vì không có đèn.
+- Tây Nguyên: sân nhà rông là mảng đất đỏ viền răng cưa; nhà rải khá đều.
+- Hội Gặt có 28 nhà, ít nhất trong các làng.
+- Núi xa vẽ bằng noise, vẫn hơi nhẹ.
 - Lô ruộng Voronoi có đường viền nâu hơi đều.
-- Chưa chụp ảnh ban đêm/cận cảnh cho từng làng (chỉ Hội Gặt, Thốt Nốt).
