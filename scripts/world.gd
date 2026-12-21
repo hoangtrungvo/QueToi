@@ -612,7 +612,21 @@ func update_walkers(delta: float, player_pos: Vector2) -> void:
 			s.texture = w.walk if frame % 2 == 1 else w.stand
 			# chân kia: lật khung bước
 			s.flip_h = frame == 3
-		s.offset.y = rest - (2.0 if frame % 2 == 1 else 0.0)
+			s.offset.y = rest - (2.0 if frame % 2 == 1 else 0.0)
+		else:
+			if not w.has("gait"):
+				var quad: bool = s.texture.get_width() > s.texture.get_height() * 0.9
+				w["gait"] = Art.stride(w.stand, quad)
+			if moving:
+				s.texture = w.gait[frame]
+				s.offset.y = rest - (1.5 if frame % 2 == 1 else 0.0)
+				s.scale.y = Art.SCALE * (1.0 + 0.03 * (frame % 2))
+			else:
+				s.texture = w.stand
+				# thở nhẹ khi đứng yên
+				w.breath = w.get("breath", rng.randf() * 6.0) + delta * 2.2
+				s.scale.y = Art.SCALE * (1.0 + 0.018 * sin(w.breath))
+				s.offset.y = rest
 
 
 func _swim_ok(c: Vector2i) -> bool:

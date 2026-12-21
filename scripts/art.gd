@@ -79,3 +79,43 @@ static func hard() -> ImageTexture:
 	if _hard == null:
 		_hard = ImageTexture.create_from_image(soften(get_img("soil_hard"), 4, false))
 	return _hard
+
+
+static var _stride_cache := {}
+
+
+## Khung bước đi tự sinh từ một ảnh đứng: chân (phần dưới) lệch trước sau và nhấc lên xen kẽ.
+## Trả về [đứng, bước A, đứng, bước B]. quad=true cho thú bốn chân (trâu, chó, gà vịt...).
+static func stride(tex: Texture2D, quad := false) -> Array:
+	if _stride_cache.has(tex):
+		return _stride_cache[tex]
+	var img := tex.get_image()
+	var w := img.get_width()
+	var h := img.get_height()
+	var top := int(h * (0.80 if quad else 0.66))
+	var amp := maxi(1, int(w / (14.0 if quad else 10.0)))
+	var out: Array = [tex]
+	for phase in [1, -1]:
+		var f := Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+		for y in h:
+			for x in w:
+				var c := img.get_pixel(x, y)
+				if c.a < 0.01:
+					continue
+				var dx := 0
+				var dy := 0
+				if y >= top:
+					var k := float(y - top) / maxi(1, h - top)
+					var left := x < w / 2
+					var sign_: int = (1 if left else -1) * phase
+					dx = int(round(sign_ * amp * (0.4 + k)))
+					dy = -1 if sign_ > 0 and y < h - 1 else 0
+				var nx := clampi(x + dx, 0, w - 1)
+				var ny := clampi(y + dy, 0, h - 1)
+				f.set_pixel(nx, ny, c)
+		out.append(ImageTexture.create_from_image(f))
+		if phase == 1:
+			out.append(tex)
+	var res: Array = [out[0], out[1], out[2], out[3]]
+	_stride_cache[tex] = res
+	return res

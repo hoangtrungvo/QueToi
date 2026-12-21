@@ -68,6 +68,7 @@ var tint := CanvasModulate.new()
 var player_light: PointLight2D
 var sound: Node
 var frames := {}
+var idle_t := 0.0
 var facing := "down"
 var walk := 0.0
 var hour := 7.0
@@ -730,6 +731,15 @@ func _move(delta: float) -> void:
 	var tex: Texture2D = frames[facing][0 if walk == 0.0 else [1, 0, 2, 0][int(walk) % 4]]
 	player.texture = tex
 	player.offset.y = -tex.get_height() / 2.0
+	# thở khi đứng yên, nhún theo bước khi đi, nghiêng người khi chạy
+	idle_t += delta
+	if walk == 0.0:
+		player.scale = Vector2(Art.SCALE, Art.SCALE * (1.0 + 0.015 * sin(idle_t * 2.4)))
+		player.rotation = 0.0
+	else:
+		var hop := absf(sin(walk * 1.5))
+		player.scale = Vector2(Art.SCALE * (1.0 + 0.02 * hop), Art.SCALE * (1.0 - 0.025 * hop))
+		player.rotation = (0.06 if run > 1.0 else 0.0) * (-1.0 if player.flip_h else 1.0) * (0.0 if facing != "side" else 1.0)
 
 
 func _down(a: Key, b: Key) -> bool:
