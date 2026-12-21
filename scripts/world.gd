@@ -171,14 +171,45 @@ func _kind(x: int, y: int) -> String:
 func _paint_ground() -> ImageTexture:
 	var patches := {}
 	for n in ["grass", "path", "brick", "water", "plank"]:
-		patches[n] = Art.get_img(n)
+		var img := Art.get_img(n)
+		patches[n] = img
+		if n == "grass":
+			# cỏ dịu lại, ngả olive thay vì xanh chói; thêm hai sắc nhạt và đậm
+			for py in img.get_height():
+				for px in img.get_width():
+					img.set_pixel(px, py, img.get_pixel(px, py).lerp(Color("a3ad6c"), 0.38))
+			for shade in [0, 2]:
+				var v := img.duplicate()
+				for py in v.get_height():
+					for px in v.get_width():
+						v.set_pixel(px, py, v.get_pixel(px, py).lerp(Color.BLACK if shade == 0 else Color("fff0b0"), 0.07))
+				patches["grass%d" % shade] = v
 	var i := Image.create_empty(W * P, H * P, false, Image.FORMAT_RGBA8)
 	for y in H:
 		for x in W:
 			var kind := _kind(x, y)
-			i.blit_rect(patches[kind], Rect2i(Vector2i(x % 3, y % 3) * P, Vector2i(P, P)), Vector2i(x, y) * P)
+			var key := kind
+			if kind == "grass":
+				var shade := clampi(1 + int(signf(sin(x * 0.31 + sin(y * 0.23) * 2.0) + sin(y * 0.29 + x * 0.11)) * 0.99), 0, 2)
+				key = "grass" if shade == 1 else "grass%d" % shade
+			i.blit_rect(patches[key], Rect2i(Vector2i(x % 3, y % 3) * P, Vector2i(P, P)), Vector2i(x, y) * P)
 			if kind == "water":
 				solid[Vector2i(x, y)] = true
+	# mép đường đất lấn vào cỏ thành viền lốm đốm, không cắt thẳng như dao
+	var dirt: Image = patches["path"]
+	for y in H:
+		for x in W:
+			if _kind(x, y) != "grass":
+				continue
+			for side in [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]:
+				if _kind(x + side.x, y + side.y) != "path":
+					continue
+				for d in 9:
+					for t in P:
+						var px := Vector2i(t, d) if side.y < 0 else (Vector2i(t, P - 1 - d) if side.y > 0 else (Vector2i(d, t) if side.x < 0 else Vector2i(P - 1 - d, t)))
+						var h := ((x * P + px.x) * 73856093 ^ (y * P + px.y) * 19349663) & 0xff
+						if h < 255 * (1.0 - d / 9.0) * 0.85:
+							i.set_pixelv(Vector2i(x, y) * P + px, dirt.get_pixelv(Vector2i((x * P + px.x) % 96, (y * P + px.y) % 96)))
 	# bờ: viền đất quanh nước và ruộng
 	for y in H:
 		for x in W:
